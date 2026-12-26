@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{
+  --bg:#18181b;--panel:#222226;--panel2:#2a2a2f;--line:#38383f;--text:#ececef;--muted:#a1a1aa;
+  --hi:#f2555a;--mid:#f0a92e;--lo:#58b37c;--accent:#7aa7ff;--worse:#ff8a7a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+header{padding:20px 28px 8px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);font-size:13px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line);color:var(--muted);margin-left:8px}
+.filters{position:sticky;top:0;z-index:5;background:rgba(24,24,27,.96);border-bottom:1px solid var(--line);padding:10px 28px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.filters label{color:var(--muted);font-size:12px;margin-right:4px}
+select,input[type=text],input[type=search],input[type=date]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit;font-size:13px}
+input[type=date]{color-scheme:dark}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.chk{display:inline-flex;align-items:center;gap:3px;margin-right:6px;font-size:13px}
+main{padding:16px 28px 40px;display:flex;flex-direction:column;gap:18px}
+section.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--panel2);border-radius:8px;padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:600}
+.kpi .l{color:var(--muted);font-size:12px}
+.kpi .f{color:var(--muted);font-size:12px;margin-top:2px}
+.g-상{color:var(--hi)}.g-중{color:var(--mid)}.g-하{color:var(--lo)}
+.pill{display:inline-block;min-width:24px;text-align:center;padding:0 7px;border-radius:9px;font-size:12px;font-weight:600;color:#111}
+.pill.상{background:var(--hi)}.pill.중{background:var(--mid)}.pill.하{background:var(--lo)}
+.note{background:var(--panel2);border-left:3px solid var(--mid);padding:8px 12px;border-radius:4px;color:var(--text);font-size:13px;margin:8px 0}
+.note.info{border-left-color:var(--accent)}
+.tablewrap{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600;cursor:pointer;user-select:none;z-index:1}
+th.nosort{cursor:default}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.avg{color:var(--muted);font-size:12px}
+.worse{color:var(--worse);font-weight:600}
+.chip{display:inline-block;font-size:11px;padding:0 6px;margin:1px 2px;border-radius:8px;background:#3a3a42;color:#d8d8de}
+.muted{color:var(--muted)}
+.heat td,.heat th{text-align:center}
+.heat td.cell{min-width:92px;font-variant-numeric:tabular-nums}
+.heat th.rowh,.heat td.rowh{text-align:left}
+.dist .row{display:grid;grid-template-columns:200px 1fr 90px;gap:10px;align-items:center;margin:5px 0;font-size:13px}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--panel2)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.legend i.sq{height:10px;width:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+details summary{cursor:pointer;font-size:16px;font-weight:600}
+details h3{font-size:14px;margin:16px 0 6px}
+.memo input[type=text]{width:90px}
+.memo select{width:100px}
+svg text{fill:var(--muted);font-size:11px}
+footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="sub" id="subtitle"></div>
+</header>
+
+<div class="filters" id="filters">
+  <span><label for="f-dept">부서</label><select id="f-dept"></select></span>
+  <span><label for="f-q">검색</label><input type="search" id="f-q" placeholder=""></span>
+  <span><label>위험 등급</label><span id="f-grade"></span></span>
+  <span id="f-status-wrap"><label>확인 상태</label><span id="f-status"></span></span>
+  <button id="f-reset">필터 초기화</button>
+  <span class="muted" id="f-count"></span>
+</div>
+
+<main>
+  <section class="panel" id="p-summary">
+    <h2>1. 핵심 요약</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="note info">점수와 등급은 먼저 확인할 순서이며 퇴사 확률이 아닙니다. 필터는 보여줄 대상만 바꾸며 점수와 등급은 다시 계산하지 않습니다.</div>
+    <ol id="lines" class="sub"></ol>
+  </section>
+
+  <section class="panel" id="p-list">
+    <h2>2. 직원별 현황 <span class="badge" id="list-count"></span></h2>
+    <div id="list-notes"></div>
+    <div id="memo-tools" style="margin:6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button id="memo-export">메모 내보내기 (JSON)</button>
+      <button id="memo-import-btn">메모 불러오기</button>
+      <input type="file" id="memo-import" accept="application/json,.json" style="display:none">
+      <span class="muted" id="memo-msg"></span>
+    </div>
+    <div class="tablewrap"><table id="list"></table></div>
+  </section>
+
+  <section class="panel" id="p-org">
+    <h2>3. 조직 단위 분석</h2>
+    <div class="grid2">
+      <div>
+        <h3 style="font-size:14px;margin:0 0 6px">팀별 HR 지표 히트맵</h3>
+        <div class="legend"><span><i class="sq" style="background:rgba(242,85,90,.75)"></i>회사 평균보다 위험 방향</span><span><i class="sq" style="background:rgba(122,167,255,.6)"></i>회사 평균보다 양호</span><span>칸 값: 필터 대상 팀원 평균</span></div>
+        <div id="heat"></div>
+      </div>
+      <div>
+        <h3 style="font-size:14px;margin:0 0 6px">위험 등급 분포</h3>
+        <div class="legend"><span><i class="sq" style="background:var(--hi)"></i>상</span><span><i class="sq" style="background:var(--mid)"></i>중</span><span><i class="sq" style="background:var(--lo)"></i>하</span><span>오른쪽: hr-risk 조직 등급</span></div>
+        <div class="dist" id="dist"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-trend">
+    <h2>4. 월간 연장근로 추이</h2>
+    <div class="legend" id="trend-legend"></div>
+    <div id="trend"></div>
+  </section>
+
+  <section class="panel" id="p-detail">
+    <details id="detail">
+      <summary>5. 상세 분석 정보 (가설, 검증, 데이터 점검, 한계)</summary>
+      <div id="detail-body"></div>
+    </details>
+  </section>
+</main>
+<footer id="foot"></footer>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function(){
+"use strict";
+function deepFreeze(o){if(o&&typeof o==="object"&&!Object.isFrozen(o)){Object.freeze(o);Object.keys(o).forEach(function(k){deepFreeze(o[k]);});}return o;}
+var D=deepFreeze(JSON.parse(document.getElementById("data").textContent));
+var FULL=D.mode==="full";
+var GRADES=["상","중","하"];
+var STATUSES=["미확인","확인 중","면담 완료","조치 불필요"];
+var GCOLOR={"상":"var(--hi)","중":"var(--mid)","하":"var(--lo)"};
+var DIVCOLORS=["#7aa7ff","#c792ea","#4fc1a6","#e8b04b","#ff9ec7","#9ad1ff"];
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function fmt(v,d){if(v===null||v===undefined)return "";return Number(v).toFixed(d===undefined?1:d);}
+
+/* ---------- 메모 (담당자용만, 그달 코드 기준) ---------- */
+function mkey(code){return "hr-risk:"+D.summary.as_of+":"+code;}
+function getMemo(code){
+  if(!FULL)return null;
+  try{var v=JSON.parse(localStorage.getItem(mkey(code))||"null");if(v)return v;}catch(e){}
+  return {owner:"",status:"미확인",next:""};
+}
+function setMemo(code,m){try{localStorage.setItem(mkey(code),JSON.stringify(m));}catch(e){$("memo-msg").textContent="브라우저 저장소를 사용할 수 없어 메모가 저장되지 않습니다.";}}
+
+/* ---------- 필터 상태 ---------- */
+var S={dept:"all",q:"",grades:{"상":true,"중":true,"하":true},statuses:{},sort:{key:"code",dir:1}};
+STATUSES.forEach(function(s){S.statuses[s]=true;});
+
+function buildFilters(){
+  var o='<option value="all">전체</option>';
+  D.divisions.forEach(function(dv){
+    o+='<optgroup label="'+esc(dv)+'"><option value="div:'+esc(dv)+'">'+esc(dv)+' 전체</option>';
+    D.units.filter(function(u){return u.div===dv;}).forEach(function(u){o+='<option value="unit:'+esc(u.name)+'">'+esc(u.name)+'</option>';});
+    o+='</optgroup>';
+  });
+  $("f-dept").innerHTML=o;
+  $("f-q").placeholder=FULL?"이름, 사번, 코드":"코드 (예: R-001)";
+  $("f-grade").innerHTML=GRADES.map(function(g){return '<label class="chk"><input type="checkbox" data-g="'+g+'" checked>'+g+'</label>';}).join("");
+  if(FULL){$("f-status").innerHTML=STATUSES.map(function(s){return '<label class="chk"><input type="checkbox" data-s="'+s+'" checked>'+s+'</label>';}).join("");}
+  else{$("f-status-wrap").style.display="none";$("memo-tools").style.display="none";}
+  $("f-dept").onchange=function(){S.dept=this.value;renderAll();};
+  $("f-q").oninput=function(){S.q=this.value.trim().toLowerCase();renderAll();};
+  $("f-grade").onchange=function(e){S.grades[e.target.dataset.g]=e.target.checked;renderAll();};
+  if(FULL)$("f-status").onchange=function(e){S.statuses[e.target.dataset.s]=e.target.checked;renderAll();};
+  $("f-reset").onclick=function(){
+    S.dept="all";S.q="";GRADES.forEach(function(g){S.grades[g]=true;});STATUSES.forEach(function(s){S.statuses[s]=true;});
+    $("f-dept").value="all";$("f-q").value="";
+    Array.prototype.forEach.call(document.querySelectorAll("#filters input[type=checkbox]"),function(c){c.checked=true;});
+    renderAll();
+  };
+}
+function deptMatch(p){
+  if(S.dept==="all")return true;
+  if(S.dept.indexOf("div:")===0)return p.div===S.dept.slice(4);
+  return p.unit===S.dept.slice(5);
+}
+function otherFiltersActive(){
+  if(S.q)return true;
+  if(GRADES.some(function(g){return !S.grades[g];}))return true;
+  if(FULL&&STATUSES.some(function(s){return !S.statuses[s];}))return true;
+  return false;
+}
+function matches(p){
+  if(!deptMatch(p))return false;
+  if(!S.grades[p.grade])return false;
+  if(FULL&&!S.statuses[getMemo(p.code).status])return false;
+  if(S.q){
+    var hay=(p.code+" "+(p.name||"")+" "+(p.id||"")).toLowerCase();
+    if(hay.indexOf(S.q)<0)return false;
+  }
+  return true;
+}
+function filtered(){return D.people.filter(matches);}
+
+/* ---------- 1. 요약 ---------- */
+function renderSummary(F){
+  var s=D.summary,fc={"상":0,"중":0,"하":0};F.forEach(function(p){fc[p.grade]++;});
+  var all=D.people.length,isF=F.length!==all;
+  var k=[
+    ["분석 기준일",esc(s.as_of),""],
+    ["총인원",s.total+"명","분석 대상 "+s.population+"명, 제외 "+s.excluded+"명"],
+  ];
+  GRADES.forEach(function(g){k.push(['<span class="g-'+g+'">위험 '+g+'</span>',s.grades[g]+"명",isF?"필터 결과 "+fc[g]+"명":"분석 대상의 "+(s.population?(s.grades[g]/s.population*100).toFixed(1):"0")+"%"]);});
+  $("kpis").innerHTML=k.map(function(x){return '<div class="kpi"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="f">'+x[2]+'</div></div>';}).join("");
+  $("f-count").textContent="필터 결과 "+F.length+"명 / 전체 "+all+"명";
+  $("lines").innerHTML=s.lines.map(function(l){return "<li>"+esc(l)+"</li>";}).join("");
+}
+
+/* ---------- 2. 직원 목록 ---------- */
+function metricCell(p,m){
+  if(!m.available)return '<td class="muted">표시 불가</td>';
+  var v=p.m[m.key];
+  if(v===null||v===undefined)return '<td class="muted">'+esc(m.missing_label)+'</td>';
+  var avg=D.avg[m.key],worse=false,txt,at;
+  if(m.key==="rating"){txt=esc(p.m.rating_letter);at=esc(D.avg.rating_letter);worse=v<D.avg.rating;}
+  else if(m.key==="promo"){txt=v?"있음":"없음";at=fmt(avg*100,1)+"%";worse=!!v;}
+  else{txt=fmt(v,m.digits)+m.unit;at=fmt(avg,m.digits)+m.unit;worse=m.dir>0?v>avg:v<avg;}
+  return '<td class="num"><span class="'+(worse?"worse":"")+'">'+txt+'</span> <span class="avg">/ '+at+'</span></td>';
+}
+function listCols(){
+  var c=[{k:"code",l:"코드"}];
+  if(FULL)c.push({k:"name",l:"이름"},{k:"id",l:"사번"});
+  c.push({k:"div",l:"본부"},{k:"unit",l:FULL?"팀":"조직 단위"},{k:"level",l:"직급"},{k:"tenure",l:"근속"},{k:"score",l:"점수(확인 순서)"},{k:"grade",l:"등급"},{k:"f",l:"주요 요인",ns:1},{k:"flags",l:"판단 근거 지표",ns:1});
+  D.metrics.forEach(function(m){c.push({k:"m:"+m.key,l:m.label+" (본인 / 회사)"});});
+  if(FULL)c.push({k:"owner",l:"담당자",ns:1},{k:"status",l:"확인 상태"},{k:"next",l:"차기 확인일"});
+  return c;
+}
+function sortVal(p,k){
+  if(k==="code")return p.code;
+  if(k==="score")return p.score;
+  if(k==="grade")return GRADES.indexOf(p.grade);
+  if(k==="status")return STATUSES.indexOf(getMemo(p.code).status);
+  if(k==="next")return getMemo(p.code).next||"9999";
+  if(k.indexOf("m:")===0){var v=p.m[k.slice(2)];return v===null||v===undefined?-1e9:(typeof v==="boolean"?(v?1:0):v);}
+  return p[k]==null?"":p[k];
+}
+function renderList(F){
+  var cols=listCols();
+  var arr=F.slice().sort(function(a,b){var x=sortVal(a,S.sort.key),y=sortVal(b,S.sort.key);return (x<y?-1:x>y?1:0)*S.sort.dir||(a.code<b.code?-1:1);});
+  var h="<thead><tr>"+cols.map(function(c){var a=S.sort.key===c.k?(S.sort.dir>0?" ▲":" ▼"):"";return '<th data-k="'+c.k+'"'+(c.ns?' class="nosort"':"")+">"+esc(c.l)+a+"</th>";}).join("")+"</tr></thead><tbody>";
+  arr.forEach(function(p){
+    var r="<tr>";
+    r+="<td>"+esc(p.code)+"</td>";
+    if(FULL)r+="<td>"+esc(p.name||"")+"</td><td>"+esc(p.id||"")+"</td>";
+    r+="<td>"+esc(p.div)+"</td><td>"+esc(p.unit)+"</td><td>"+esc(p.level)+"</td><td>"+esc(p.tenure)+"</td>";
+    r+='<td class="num">'+p.score+'</td><td><span class="pill '+p.grade+'">'+p.grade+"</span></td>";
+    r+="<td>"+[p.f1,p.f2].filter(Boolean).map(esc).join(", ")+"</td>";
+    r+="<td>"+(p.flags.length?p.flags.map(function(f){return '<span class="chip">'+esc(f)+"</span>";}).join(""):'<span class="muted">해당 없음</span>')+"</td>";
+    D.metrics.forEach(function(m){r+=metricCell(p,m);});
+    if(FULL){
+      var mm=getMemo(p.code);
+      r+='<td class="memo"><input type="text" data-c="'+esc(p.code)+'" data-f="owner" value="'+esc(mm.owner)+'"></td>';
+      r+='<td class="memo"><select data-c="'+esc(p.code)+'" data-f="status">'+STATUSES.map(function(s){return "<option"+(s===mm.status?" selected":"")+">"+s+"</option>";}).join("")+"</select></td>";
+      r+='<td class="memo"><input type="date" data-c="'+esc(p.code)+'" data-f="next" value="'+esc(mm.next)+'"></td>';
+    }
+    h+=r+"</tr>";
+  });
+  if(!arr.length)h+='<tr><td colspan="'+cols.length+'" class="muted">필터 조건에 맞는 직원이 없습니다.</td></tr>';
+  $("list").innerHTML=h+"</tbody>";
+  $("list-count").textContent=arr.length+"명";
+}
+function listEvents(){
+  $("list").addEventListener("click",function(e){
+    var th=e.target.closest("th");if(!th||th.classList.contains("nosort"))return;
+    var k=th.dataset.k;S.sort.dir=S.sort.key===k?-S.sort.dir:1;S.sort.key=k;renderList(filtered());
+  });
+  $("list").addEventListener("change",function(e){
+    var t=e.target;if(!t.dataset||!t.dataset.c)return;
+    var m=getMemo(t.dataset.c);m[t.dataset.f]=t.value;setMemo(t.dataset.c,m);
+    if(t.dataset.f==="status")renderAll();
+  });
+}
+
+/* ---------- 3. 히트맵, 분포 ---------- */
+function mean(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;}
+function unitAgg(members,key){
+  var v=members.map(function(p){var x=p.m[key];return typeof x==="boolean"?(x?1:0):x;}).filter(function(x){return x!==null&&x!==undefined;});
+  return mean(v);
+}
+function heatColor(m,v){
+  if(v===null)return "transparent";
+  var avg=m.key==="promo"?D.avg.promo:D.avg[m.key],sc=D.scale[m.key]||1;
+  var d=(v-avg)/sc*(m.dir);var a=Math.min(Math.abs(d)/1.5,1)*0.75;
+  if(a<0.05)return "transparent";
+  return d>0?"rgba(242,85,90,"+a.toFixed(2)+")":"rgba(122,167,255,"+(a*0.8).toFixed(2)+")";
+}
+function heatText(m,v){
+  if(v===null)return "";
+  if(m.key==="rating")return fmt(v,2);
+  if(m.key==="promo")return fmt(v*100,0)+"%";
+  return fmt(v,m.digits)+m.unit;
+}
+function renderHeat(F){
+  if(!D.source.available){$("heat").innerHTML='<div class="note">'+esc(D.source.reason)+"</div>";return;}
+  var ms=D.metrics.filter(function(m){return m.available;});
+  var miss=D.metrics.filter(function(m){return !m.available;});
+  var h=miss.map(function(m){return '<div class="note">'+esc(m.label)+": "+esc(m.reason)+"</div>";}).join("");
+  h+='<div class="tablewrap" style="max-height:none"><table class="heat"><thead><tr><th class="rowh nosort">조직 단위</th><th class="nosort">인원</th>'+ms.map(function(m){return '<th class="nosort">'+esc(m.short)+"</th>";}).join("")+"</tr></thead><tbody>";
+  h+='<tr><td class="rowh muted">회사 평균 (고정)</td><td class="muted">'+D.people.length+"</td>"+ms.map(function(m){return '<td class="cell muted">'+heatText(m,m.key==="promo"?D.avg.promo:D.avg[m.key])+"</td>";}).join("")+"</tr>";
+  D.units.forEach(function(u){
+    var mem=F.filter(function(p){return p.unit===u.name;});
+    h+='<tr><td class="rowh">'+esc(u.name)+' <span class="muted">'+esc(u.div)+"</span></td><td>"+mem.length+"</td>";
+    if(!mem.length){h+='<td class="cell muted" colspan="'+ms.length+'">필터 대상 없음</td>';}
+    else ms.forEach(function(m){var v=unitAgg(mem,m.key);h+='<td class="cell" style="background:'+heatColor(m,v)+'">'+(v===null?'<span class="muted">값 없음</span>':heatText(m,v))+"</td>";});
+    h+="</tr>";
+  });
+  $("heat").innerHTML=h+"</tbody></table></div>";
+}
+function renderDist(F){
+  var h="";
+  D.units.forEach(function(u){
+    var mem=F.filter(function(p){return p.unit===u.name;}),c={"상":0,"중":0,"하":0};
+    mem.forEach(function(p){c[p.grade]++;});
+    var n=mem.length,bar=n?GRADES.map(function(g){return c[g]?'<span title="'+g+" "+c[g]+'명" style="width:'+(c[g]/n*100)+"%;background:"+GCOLOR[g]+'"></span>':"";}).join(""):"";
+    h+='<div class="row"><div>'+esc(u.name)+' <span class="muted">('+n+"명: 상 "+c["상"]+" / 중 "+c["중"]+" / 하 "+c["하"]+')</span></div><div class="bar">'+bar+"</div><div>"+(u.org_grade&&GRADES.indexOf(u.org_grade)>=0?'<span class="pill '+u.org_grade+'">조직 '+u.org_grade+"</span>":'<span class="muted">'+esc(u.org_grade||"등급 없음")+"</span>")+"</div></div>";
+  });
+  $("dist").innerHTML=h;
+}
+
+/* ---------- 4. 추이 ---------- */
+function seriesMean(members){
+  return D.months.map(function(_,i){var v=members.map(function(p){return p.series?p.series[i]:null;}).filter(function(x){return x!==null&&x!==undefined;});return mean(v);});
+}
+function renderTrend(F){
+  if(!D.trend.available){$("trend").innerHTML='<div class="note">'+esc(D.trend.reason)+"</div>";$("trend-legend").innerHTML="";return;}
+  var lines=[];
+  D.divisions.forEach(function(dv,i){
+    var sel=S.dept==="div:"+dv;
+    lines.push({name:dv,color:DIVCOLORS[i%DIVCOLORS.length],w:sel?3.5:1.8,op:(S.dept==="all"||sel)?1:0.35,vals:D.trend.div[dv]});
+  });
+  lines.push({name:"회사 평균",color:"#cfcfd4",w:1.6,dash:"5 4",op:1,vals:D.trend.company});
+  if(S.dept.indexOf("unit:")===0){var un=S.dept.slice(5);lines.push({name:un+" (선택 팀)",color:"#ff7a59",w:3.5,op:1,vals:seriesMean(D.people.filter(function(p){return p.unit===un;}))});}
+  if(otherFiltersActive()&&F.length){lines.push({name:"필터 대상 "+F.length+"명",color:"#ffffff",w:2.5,dash:"2 3",op:1,vals:seriesMean(F)});}
+  var W=1000,H=300,L=44,R=16,T=14,B=30;
+  var all=[];lines.forEach(function(l){l.vals.forEach(function(v){if(v!==null)all.push(v);});});
+  var mx=Math.max.apply(null,all.concat([1]))*1.1,mn=0;
+  var n=D.months.length,x=function(i){return L+(n<=1?0:i*(W-L-R)/(n-1));},y=function(v){return T+(H-T-B)*(1-(v-mn)/(mx-mn));};
+  var g="";
+  for(var t=0;t<=4;t++){var v=mn+(mx-mn)*t/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#38383f"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(0)+"h</text>";}
+  D.months.forEach(function(m,i){g+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(m.slice(2))+"</text>";});
+  lines.forEach(function(l){
+    var d="",pts="";
+    l.vals.forEach(function(v,i){if(v===null)return;d+=(d?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pts+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="2.5" fill="'+l.color+'"><title>'+esc(l.name)+" "+esc(D.months[i])+": "+v.toFixed(1)+"h</title></circle>";});
+    g+='<g opacity="'+l.op+'"><path d="'+d+'" fill="none" stroke="'+l.color+'" stroke-width="'+l.w+'"'+(l.dash?' stroke-dasharray="'+l.dash+'"':"")+"/>"+pts+"</g>";
+  });
+  $("trend").innerHTML='<svg viewBox="0 0 '+W+" "+H+'" width="100%" role="img" aria-label="월간 연장근로 추이">'+g+"</svg>"+(D.trend.note?'<div class="note">'+esc(D.trend.note)+"</div>":"");
+  $("trend-legend").innerHTML=lines.map(function(l){return '<span style="opacity:'+l.op+'"><i style="background:'+l.color+'"></i>'+esc(l.name)+"</span>";}).join("")+"<span>단위: 월 평균 연장근로 시간 (분석 대상 기준)</span>";
+}
+
+/* ---------- 5. 상세 ---------- */
+function tbl(header,rows){
+  return '<div class="tablewrap" style="max-height:none"><table><thead><tr>'+header.map(function(h){return '<th class="nosort">'+esc(h)+"</th>";}).join("")+"</tr></thead><tbody>"+rows.map(function(r){return "<tr>"+r.map(function(c){return "<td style=\"white-space:normal\">"+esc(c)+"</td>";}).join("")+"</tr>";}).join("")+"</tbody></table></div>";
+}
+function renderDetail(){
+  var d=D.details,h="";
+  h+="<h3>적용 가설 (판단 근거)</h3>"+tbl(d.rules.header,d.rules.rows);
+  h+="<h3>검증 결과</h3>"+(d.validation?tbl(d.validation.header,d.validation.rows):'<div class="note">'+esc(d.validation_reason)+"</div>");
+  h+="<h3>데이터 점검</h3>"+tbl(d.checks.header,d.checks.rows);
+  h+="<h3>대시보드 생성 점검</h3>"+tbl(["항목","결과","내용"],d.build_checks);
+  h+="<h3>분석의 한계</h3><ul>"+d.limits.map(function(l){return "<li>"+esc(l)+"</li>";}).join("")+"</ul>";
+  $("detail-body").innerHTML=h;
+}
+
+/* ---------- 메모 내보내기, 불러오기 ---------- */
+function memoIO(){
+  if(!FULL)return;
+  $("memo-export").onclick=function(){
+    var memos=D.people.map(function(p){var m=getMemo(p.code);return {code:p.code,owner:m.owner,status:m.status,next:m.next};})
+      .filter(function(m){return m.owner||m.next||m.status!=="미확인";});
+    var blob=new Blob([JSON.stringify({as_of:D.summary.as_of,exported_at:new Date().toISOString(),memos:memos},null,1)],{type:"application/json"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="memo-"+D.summary.as_of+".json";document.body.appendChild(a);a.click();a.remove();
+    $("memo-msg").textContent=memos.length+"건을 내보냈습니다.";
+  };
+  $("memo-import-btn").onclick=function(){$("memo-import").click();};
+  $("memo-import").onchange=function(){
+    var f=this.files[0];if(!f)return;var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var j=JSON.parse(rd.result);
+        if(j.as_of!==D.summary.as_of){$("memo-msg").textContent="기준일이 다른 메모 파일입니다 (파일 "+j.as_of+", 대시보드 "+D.summary.as_of+"). 불러오지 않았습니다.";return;}
+        var codes={};D.people.forEach(function(p){codes[p.code]=1;});var n=0;
+        (j.memos||[]).forEach(function(m){if(codes[m.code]&&STATUSES.indexOf(m.status)>=0){setMemo(m.code,{owner:String(m.owner||""),status:m.status,next:String(m.next||"")});n++;}});
+        $("memo-msg").textContent=n+"건을 불러왔습니다.";renderAll();
+      }catch(e){$("memo-msg").textContent="JSON 파일을 읽지 못했습니다.";}
+    };
+    rd.readAsText(f);this.value="";
+  };
+}
+
+function renderAll(){var F=filtered();renderSummary(F);renderList(F);renderHeat(F);renderDist(F);renderTrend(F);}
+
+$("title").textContent=FULL?"퇴직 위험 대시보드 (담당자용)":"퇴직 위험 대시보드 (공유용)";
+$("subtitle").innerHTML="기준일 "+esc(D.summary.as_of)+" · 예측 대상: 기준일 이후 90일 이내 자발적 퇴사 · 결과 파일 "+esc(D.result_name)+'<span class="badge">'+(FULL?"담당자 전용, 외부 공유 금지":"가명 처리, 메모 미포함")+"</span>";
+$("foot").textContent="생성: "+D.generated_at+" · 점수와 등급은 생성 시점 값으로 고정되어 있으며 화면에서 다시 계산하지 않습니다. 유지 우선순위는 담당자가 정합니다.";
+var ln=$("list-notes"),nh="";
+if(!D.source.available)nh+='<div class="note">'+esc(D.source.reason)+"</div>";
+D.metrics.filter(function(m){return D.source.available&&!m.available;}).forEach(function(m){nh+='<div class="note">'+esc(m.label)+": "+esc(m.reason)+"</div>";});
+if(FULL&&!D.source.available)nh+='<div class="note">원본 인사 데이터가 없어 이름과 사번을 표시할 수 없습니다. 코드로 확인해 주세요.</div>';
+ln.innerHTML=nh;
+buildFilters();listEvents();memoIO();renderDetail();renderAll();
+})();
+</script>
+</body>
+</html>

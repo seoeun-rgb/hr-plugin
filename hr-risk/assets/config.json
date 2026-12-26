@@ -1,0 +1,26 @@
+{
+  "horizon_days": 90,
+  "probation_months": 3,
+  "exclude": {
+    "employment_type_keep": ["정규직"],
+    "employment_status_keep": ["재직"]
+  },
+  "quantile": 0.2,
+  "weights": {
+    "ot_increase": 1,
+    "oncall_high": 1,
+    "late_high": 1,
+    "leave_use_low": 1,
+    "rating_drop": 1,
+    "promo_hold": 1,
+    "training_none": 1,
+    "pay_band_low": 1,
+    "survey_low": 1,
+    "tenure_long": 0,
+    "grade_high": 0
+  },
+  "person_grade_ratio": {"상": 0.1, "중": 0.2, "하": 0.7},
+  "org_grade_ratio": {"상": 0.2, "중": 0.3, "하": 0.5},
+  "org_min_size": 5,
+  "output_dir": "outputs"
+}
